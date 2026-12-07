@@ -1574,7 +1574,9 @@ async function enterApp() {
             document.getElementById('dashSantriAktif').textContent = `${santriAktif.length} Santri`;
             document.getElementById('dashTotalPiutang').textContent = `Tunggakan SPP+DU: ${formatRupiah(totalPiutang)}`;
 
-            const recent = [...trxTahun].reverse().slice(0, 6);
+           const recent = [...trxTahun]
+                .sort((a, b) => (new Date(b.tanggal) - new Date(a.tanggal)) || String(b.id || '').localeCompare(String(a.id || '')))
+                .slice(0, 6);
             const tbody = document.getElementById('dashRecentTrxBody');
             if (!tbody) return;
             tbody.innerHTML = recent.length
@@ -1951,11 +1953,16 @@ async function enterApp() {
             const trxCountBadge = document.getElementById('trxCountBadge');
             if (trxCountBadge) trxCountBadge.textContent = `${list.length} Transaksi`;
 
+           const sortedList = [...list].sort((a, b) => {
+                const diff = new Date(b.tanggal) - new Date(a.tanggal);
+                return diff !== 0 ? diff : String(b.id || '').localeCompare(String(a.id || ''));
+            });
+
             const isAdmin = currentUser?.role === 'ADMIN';
             const tbody = document.getElementById('trxTableBody');
             if (!tbody) return;
-            tbody.innerHTML = list.length
-                ? [...list].reverse().map((t, idx) => `
+            tbody.innerHTML = sortedList.length
+                ? sortedList.map((t, idx) => `
                     <tr>
                         <td class="py-2.5 px-2 text-center font-semibold text-slate-500">${idx + 1}</td>
                         <td class="py-2.5 px-3 whitespace-nowrap font-semibold">${t.tanggal}</td>
@@ -2517,7 +2524,9 @@ async function enterApp() {
             document.getElementById('histSantriMeta').textContent = `Kelas Terakhir: ${latestSantri.kelas} • Status: ${latestSantri.status}`;
             profileCard.classList.remove('hidden');
 
-            const trxSantri = (state.transaksi || []).filter(t => t.santriNis === selectedHistorySantriNis && t.jenis === 'MASUK');
+            const trxSantri = (state.transaksi || [])
+                .filter(t => t.santriNis === selectedHistorySantriNis && t.jenis === 'MASUK')
+                .sort((a, b) => (new Date(b.tanggal) - new Date(a.tanggal)) || String(b.id || '').localeCompare(String(a.id || '')));
             const totalPaid = trxSantri.reduce((acc, cur) => acc + Number(cur.nominal || 0), 0);
             document.getElementById('histSantriTotalPaid').textContent = formatRupiah(totalPaid);
 
