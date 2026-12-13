@@ -149,10 +149,94 @@
                 <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/30 transition-all">
                     Masuk ke Sistem
                 </button>
+				<p class="text-[11px] text-center text-slate-500 pt-1">
+                    <strong>Wali Santri:</strong> Login menggunakan <strong>NIS Santri</strong> sebagai Username & Password.
+                </p>
             </form>
         </div>
     </div>
+<!-- WALI SANTRI PORTAL SCREEN (READ-ONLY) -->
+    <div id="waliScreen" class="hidden min-h-screen flex flex-col bg-slate-50">
+        <header class="bg-emerald-800 text-white shadow-md no-print">
+            <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center font-extrabold text-lg">🎓</div>
+                    <div>
+                        <h1 id="waliAppTitle" class="text-sm sm:text-base font-extrabold leading-tight">PORTAL WALI SANTRI</h1>
+                        <p id="waliSchoolName" class="text-[11px] text-emerald-100">Informasi Pembayaran SPP & Daftar Ulang</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="waliTahunSelect" onchange="renderWaliPortal(this.value)" class="bg-emerald-900 text-white border border-emerald-600 rounded-xl px-2.5 py-1.5 text-xs font-extrabold outline-none"></select>
+                    <button type="button" onclick="handleLogout()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">Keluar</button>
+                </div>
+            </div>
+        </header>
 
+        <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 space-y-5">
+            <!-- PROFIL SANTRI -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 uppercase">Data Akademik Santri</span>
+                    <h2 id="waliSantriNama" class="text-lg font-extrabold text-slate-900 mt-1">-</h2>
+                    <p id="waliSantriMeta" class="text-xs text-slate-500">NIS: - • Kelas: -</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3 text-right">
+                    <div class="bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200">
+                        <span class="text-[10px] font-bold text-emerald-700 block">Total Terbayar (TA Ini)</span>
+                        <strong id="waliTotalPaid" class="text-sm font-extrabold text-emerald-800">Rp 0</strong>
+                    </div>
+                    <div class="bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-200">
+                        <span class="text-[10px] font-bold text-rose-700 block">Tunggakan Berjalan</span>
+                        <strong id="waliTotalTunggakan" class="text-sm font-extrabold text-rose-700">Rp 0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KARTU SPP BULANAN -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">1. Kartu Pembayaran Syahriah / SPP</h3>
+                        <p id="waliSppInfo" class="text-[11px] text-slate-500">Tarif SPP Bulanan: Rp 0</p>
+                    </div>
+                    <span id="waliSppTunggakanBadge" class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700">Tunggakan SPP: Rp 0</span>
+                </div>
+                <div id="waliSppGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5"></div>
+            </div>
+
+            <!-- KARTU DAFTAR ULANG -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">2. Rincian Pembayaran Daftar Ulang</h3>
+                        <p id="waliDuInfo" class="text-[11px] text-slate-500">Total Kewajiban: Rp 0</p>
+                    </div>
+                    <span id="waliDuTunggakanBadge" class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700">Sisa DU: Rp 0</span>
+                </div>
+                <div id="waliDuList" class="divide-y divide-slate-100 text-xs border border-slate-200 rounded-xl px-3.5"></div>
+            </div>
+
+            <!-- RIWAYAT TRANSAKSI ANAK -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+                <h3 class="text-sm font-extrabold text-slate-900">3. Riwayat Pembayaran & Cetak Ulang Kuitansi</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-200 bg-slate-50 text-slate-500 text-[11px] uppercase">
+                                <th class="py-2 px-3">Tanggal</th>
+                                <th class="py-2 px-3">Tahun</th>
+                                <th class="py-2 px-3">Keterangan Pembayaran</th>
+                                <th class="py-2 px-3 text-right">Nominal</th>
+                                <th class="py-2 px-3 text-center">Bukti</th>
+                            </tr>
+                        </thead>
+                        <tbody id="waliTrxBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
     <!-- MAIN APPLICATION SCREEN -->
     <div id="appScreen" class="hidden min-h-screen flex flex-col">
 
@@ -1417,80 +1501,206 @@
         // ==========================================
         // AUTENTIKASI, PERAN ADMIN/KASIR & NAVIGASI
         // ==========================================
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
             const username = document.getElementById('loginUsername').value.trim();
             const password = document.getElementById('loginPassword').value.trim();
-            const found = (state.users || []).find(u => u.username === username && u.password === password);
-            if (!found) {
-                showToast('Username atau kata sandi salah!', 'error');
+
+            // Tarik data terbaru dari cloud terlebih dahulu agar data wali santri selalu update
+            if (state.settings.gasUrl) {
+                showToast('Memeriksa data terbaru...', 'info');
+                await syncFromCloud(false);
+            }
+
+            // 1. Cek akun Admin / Kasir
+            const foundStaff = (state.users || []).find(u => u.username === username && u.password === password);
+            if (foundStaff) {
+                currentUser = { id: foundStaff.id, nama: foundStaff.nama, username: foundStaff.username, role: foundStaff.role };
+                sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+                enterApp();
                 return;
             }
-            currentUser = { id: found.id, nama: found.nama, username: found.username, role: found.role };
-            sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
-            enterApp();
+
+            // 2. Cek akun Wali Santri (Username = NIS, Password = NIS atau No. WA)
+            const santriMatches = (state.santri || []).filter(s => String(s.nis).trim() === username);
+            if (santriMatches.length > 0) {
+                const latestSantri = santriMatches[santriMatches.length - 1];
+                const validWa = latestSantri.noWa && String(latestSantri.noWa).trim() === password;
+                if (password === username || validWa) {
+                    currentUser = {
+                        id: latestSantri.id,
+                        nama: latestSantri.nama,
+                        username: latestSantri.nis,
+                        nis: latestSantri.nis,
+                        role: 'WALI'
+                    };
+                    sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+                    enterWaliPortal();
+                    return;
+                }
+            }
+
+            showToast('Username/NIS atau kata sandi salah!', 'error');
         }
 
         function enterApp() {
-            document.getElementById('loginScreen').classList.add('hidden');
-            document.getElementById('appScreen').classList.remove('hidden');
-            document.getElementById('loggedUserName').textContent = currentUser.nama;
-            const roleBadge = document.getElementById('roleBadge');
-            roleBadge.textContent = currentUser.role;
-            roleBadge.className = currentUser.role === 'ADMIN'
-                ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 uppercase'
-                : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 uppercase';
-
-            applyRolePermissions();
-            populateGlobalTahunSelect();
-            const trxTanggal = document.getElementById('trxTanggal');
-            if (trxTanggal && !trxTanggal.value) trxTanggal.value = new Date().toISOString().slice(0, 10);
-            selectTrxMode('SPP');
-            refreshAllViews();
-            switchTab('dashboard');
-async function enterApp() {
-            document.getElementById('loginScreen').classList.add('hidden');
-            document.getElementById('appScreen').classList.remove('hidden');
-            document.getElementById('loggedUserName').textContent = currentUser.nama;
-            const roleBadge = document.getElementById('roleBadge');
-            roleBadge.textContent = currentUser.role;
-            roleBadge.className = currentUser.role === 'ADMIN'
-                ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 uppercase'
-                : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 uppercase';
-
-            applyRolePermissions();
-            populateGlobalTahunSelect();
-            const trxTanggal = document.getElementById('trxTanggal');
-            if (trxTanggal && !trxTanggal.value) trxTanggal.value = new Date().toISOString().slice(0, 10);
-            selectTrxMode('SPP');
-            refreshAllViews();
-            switchTab('dashboard');
-
-            await syncFromCloud(false);
-            startAutoSyncPolling();
-        }
-        }
-
-        function applyRolePermissions() {
-            const isAdmin = currentUser && currentUser.role === 'ADMIN';
-            const kasirBanner = document.getElementById('kasirBanner');
-            if (kasirBanner) {
-                kasirBanner.classList.toggle('hidden', isAdmin);
+            if (currentUser?.role === 'WALI') {
+                enterWaliPortal();
+                return;
             }
-            document.querySelectorAll('[data-admin-only="true"]').forEach(el => {
-                if (el.classList.contains('tab-content')) return;
-                el.classList.toggle('hidden', !isAdmin);
-            });
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('waliScreen').classList.add('hidden');
+            document.getElementById('appScreen').classList.remove('hidden');
+            document.getElementById('loggedUserName').textContent = currentUser.nama;
+            const roleBadge = document.getElementById('roleBadge');
+            roleBadge.textContent = currentUser.role;
+            roleBadge.className = currentUser.role === 'ADMIN'
+                ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 uppercase'
+                : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 uppercase';
+
+            applyRolePermissions();
+            populateGlobalTahunSelect();
+            const trxTanggal = document.getElementById('trxTanggal');
+            if (trxTanggal && !trxTanggal.value) trxTanggal.value = new Date().toISOString().slice(0, 10);
+            selectTrxMode('SPP');
+            refreshAllViews();
+            switchTab('dashboard');
+            startAutoSyncPolling();
         }
 
         function handleLogout() {
             currentUser = null;
             sessionStorage.removeItem(SESSION_KEY);
             document.getElementById('appScreen').classList.add('hidden');
+            document.getElementById('waliScreen').classList.add('hidden');
             document.getElementById('loginScreen').classList.remove('hidden');
             document.getElementById('loginPassword').value = '';
         }
+function enterWaliPortal() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appScreen').classList.add('hidden');
+            document.getElementById('waliScreen').classList.remove('hidden');
 
+            document.getElementById('waliAppTitle').textContent = state.settings.appTitle || 'PORTAL WALI SANTRI';
+            document.getElementById('waliSchoolName').textContent = state.settings.schoolName || '';
+
+            const nis = currentUser.nis;
+            const santriYears = (state.santri || []).filter(s => s.nis === nis).map(s => s.tahun);
+            const availableYears = santriYears.length > 0 ? [...new Set(santriYears)].sort() : getSortedTahunList();
+
+            const sel = document.getElementById('waliTahunSelect');
+            const defaultYear = availableYears.includes(currentTahun) ? currentTahun : availableYears[availableYears.length - 1];
+            sel.innerHTML = availableYears.map(t => `<option value="${t}" ${t === defaultYear ? 'selected' : ''}>TA ${t}</option>`).join('');
+
+            renderWaliPortal(defaultYear);
+        }
+
+        function renderWaliPortal(tahunPilihan) {
+            if (!currentUser || currentUser.role !== 'WALI') return;
+            const nis = currentUser.nis;
+            const santriRecords = (state.santri || []).filter(s => s.nis === nis);
+            const santri = santriRecords.find(s => s.tahun === tahunPilihan) || santriRecords[santriRecords.length - 1];
+            if (!santri) return;
+
+            document.getElementById('waliSantriNama').textContent = santri.nama;
+            document.getElementById('waliSantriMeta').textContent = `NIS: ${santri.nis} • Kelas: ${santri.kelas} • Status: ${santri.status}`;
+
+            const trxAnakTahun = (state.transaksi || []).filter(t => t.santriNis === nis && t.tahun === tahunPilihan && t.jenis === 'MASUK');
+            const totalPaidTahun = trxAnakTahun.reduce((a, b) => a + Number(b.nominal || 0), 0);
+
+            // 1. Hitung SPP
+            const trxSpp = trxAnakTahun.filter(t => t.kategori === 'SPP');
+            const sppPaidTotal = trxSpp.reduce((a, b) => a + Number(b.nominal || 0), 0);
+            const tarifSpp = Number(santri.sppBulanan || 0);
+            const elapsedMonths = getElapsedSppMonthsForYear(tahunPilihan);
+            const tunggakanSpp = Math.max(0, (elapsedMonths * tarifSpp) - sppPaidTotal);
+
+            document.getElementById('waliSppInfo').textContent = `Tarif SPP Bulanan: ${formatRupiah(tarifSpp)} • Terbayar: ${formatRupiah(sppPaidTotal)}`;
+            const sppBadge = document.getElementById('waliSppTunggakanBadge');
+            sppBadge.textContent = tunggakanSpp > 0 ? `Tunggakan SPP: ${formatRupiah(tunggakanSpp)}` : 'SPP Berjalan Lunas ✓';
+            sppBadge.className = tunggakanSpp > 0
+                ? 'px-2.5 py-1 rounded-xl text-xs font-extrabold bg-rose-100 text-rose-700'
+                : 'px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-700';
+
+            const monthPaidMap = {};
+            BULAN_LIST.forEach(b => { monthPaidMap[b] = 0; });
+            trxSpp.forEach(t => {
+                const mList = (t.bulanList && t.bulanList.length) ? t.bulanList : (t.bulanSpp ? t.bulanSpp.split(',').map(x => x.trim()).filter(Boolean) : []);
+                if (mList.length > 0) {
+                    const perMonth = Number(t.nominal || 0) / mList.length;
+                    mList.forEach(m => { if (monthPaidMap[m] !== undefined) monthPaidMap[m] += perMonth; });
+                }
+            });
+
+            document.getElementById('waliSppGrid').innerHTML = BULAN_LIST.map(b => {
+                const paid = monthPaidMap[b];
+                const isLunas = paid >= tarifSpp && tarifSpp > 0;
+                const isCicil = paid > 0 && !isLunas;
+                return `
+                    <div class="p-2.5 rounded-xl border text-center ${isLunas ? 'bg-emerald-50 border-emerald-200' : isCicil ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'}">
+                        <span class="text-xs font-extrabold text-slate-800 block">${b}</span>
+                        <span class="text-[10px] font-bold mt-1 inline-block px-2 py-0.5 rounded-full ${isLunas ? 'bg-emerald-600 text-white' : isCicil ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600'}">
+                            ${isLunas ? 'Lunas ✓' : isCicil ? formatShortNominal(paid) : 'Belum'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            // 2. Hitung Daftar Ulang
+            const trxDu = trxAnakTahun.filter(t => t.kategori === 'DAFTAR_ULANG');
+            const duPaidTotal = trxDu.reduce((a, b) => a + Number(b.nominal || 0), 0);
+            const kewajibanDu = Number(santri.daftarUlang || 0);
+            const tunggakanDu = Math.max(0, kewajibanDu - duPaidTotal);
+
+            document.getElementById('waliDuInfo').textContent = `Total Kewajiban: ${formatRupiah(kewajibanDu)} • Terbayar: ${formatRupiah(duPaidTotal)}`;
+            const duBadge = document.getElementById('waliDuTunggakanBadge');
+            duBadge.textContent = tunggakanDu > 0 ? `Sisa DU: ${formatRupiah(tunggakanDu)}` : 'Daftar Ulang Lunas ✓';
+            duBadge.className = tunggakanDu > 0
+                ? 'px-2.5 py-1 rounded-xl text-xs font-extrabold bg-rose-100 text-rose-700'
+                : 'px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-700';
+
+            const posList = state.posDaftarUlang || [];
+            document.getElementById('waliDuList').innerHTML = posList.map(p => {
+                const paidPos = trxDu.reduce((acc, t) => {
+                    const pList = (t.posDuList && t.posDuList.length) ? t.posDuList : (t.posDu ? t.posDu.split(',').map(x => x.trim()).filter(Boolean) : []);
+                    return pList.includes(p.nama) ? acc + (Number(t.nominal || 0) / pList.length) : acc;
+                }, 0);
+                return `
+                    <div class="py-2.5 flex justify-between items-center">
+                        <div>
+                            <span class="font-bold text-slate-800">${p.nama}</span>
+                            <span class="text-[11px] text-slate-400 block">Tarif Pos: ${formatRupiah(p.nominal)}</span>
+                        </div>
+                        <span class="font-extrabold ${paidPos >= p.nominal ? 'text-emerald-600' : 'text-amber-600'}">
+                            ${paidPos > 0 ? `Terbayar ${formatRupiah(paidPos)}` : 'Belum Bayar'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            // Ringkasan Atas
+            document.getElementById('waliTotalPaid').textContent = formatRupiah(totalPaidTahun);
+            document.getElementById('waliTotalTunggakan').textContent = formatRupiah(tunggakanSpp + tunggakanDu);
+
+            // 3. Tabel Riwayat Transaksi Anak (Semua Tahun, urut tanggal terbaru)
+            const allTrxAnak = (state.transaksi || [])
+                .filter(t => t.santriNis === nis && t.jenis === 'MASUK')
+                .sort((a, b) => (new Date(b.tanggal) - new Date(a.tanggal)) || String(b.id || '').localeCompare(String(a.id || '')));
+
+            document.getElementById('waliTrxBody').innerHTML = allTrxAnak.length
+                ? allTrxAnak.map(t => `
+                    <tr>
+                        <td class="py-2 px-3 whitespace-nowrap font-semibold">${t.tanggal}</td>
+                        <td class="py-2 px-3 font-bold">${t.tahun}</td>
+                        <td class="py-2 px-3">${t.keterangan}</td>
+                        <td class="py-2 px-3 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatRupiah(t.nominal)}</td>
+                        <td class="py-2 px-3 text-center">
+                            <button type="button" onclick='openReceiptModal(${JSON.stringify(t).replace(/'/g, "&#39;")})' class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px]">Kuitansi</button>
+                        </td>
+                    </tr>
+                `).join('')
+                : '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada riwayat pembayaran tercatat.</td></tr>';
+        }
         function openPasswordModal() {
             const m = document.getElementById('passwordModal');
             m.classList.remove('hidden');
