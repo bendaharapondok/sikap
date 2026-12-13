@@ -6,6 +6,7 @@
     <title>SIKAP PONTRENMU AL-FURQON - Sistem Informasi Keuangan Pesantren</title>
     <link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ctext x='32' y='43' font-family='Inter,sans-serif' font-size='32' font-weight='800' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
@@ -114,7 +115,10 @@
                 <button type="button" onclick="addMoreToReceipt()" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200">
                     + Tambah Transaksi
                 </button>
-                <div class="flex gap-2 ml-auto">
+               <div class="flex gap-2 ml-auto">
+                    <button type="button" id="btnSendWaPdf" onclick="sendReceiptPdfToWhatsApp()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-green-600 hover:bg-green-700 text-white flex items-center gap-1">
+                        📄 Kirim PDF WA
+                    </button>
                     <button type="button" onclick="closeReceiptModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Selesai & Tutup</button>
                     <button type="button" onclick="printElement('receiptPrintableArea')" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">🖨️ Cetak</button>
                 </div>
@@ -1993,7 +1997,117 @@ async function enterApp() {
         }
 
         function closeReceiptModal() {
-            receiptCart = [];
+            function formatNomorWa(rawPhone) {
+            let clean = String(rawPhone || '').replace(/\D/g, '');
+            if (!clean) return '';
+            if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+            else if (clean.startsWith('8')) clean = '62' + clean;
+            return clean;
+        }
+
+        async function sendReceiptPdfToWhatsApp() {
+            const items = (receiptCart && receiptCart.length > 0) ? receiptCart : [];
+            if (items.length === 0) {
+                showToast('Data kuitansi tidak ditemukan.', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btnSendWaPdf');
+            const originalBtnText = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '⏳ Membuat PDF...';
+            }
+
+            try {
+                const s = state.settings;
+                const first = items[0];
+                const totalNominal = items.reduce((acc, cur) => acc + Number(cur.nominal || 0), 0);
+                const namaPetugas = (s.keuanganName || '').trim() || first.petugas || s.bendaharaName;
+
+                // Buat nama file PDF yang rapi
+                const safeNama = (first.santriNama || 'Umum').replace(/[^a-zA-Z0-9]/g, '_');
+                const fileName = `Kuitansi_${safeNama}_${first.id}.pdf`;
+
+                // Ambil area kuitansi yang tampil di layar untuk dikonversi ke PDF
+                const element = document.getElementById('receiptPrintableArea');
+                const opt = {
+                    margin:       [6, 6, 6, 6],
+                    filename:     fileName,
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+                    jsPDF:        { unit: 'mm', format: 'a6', orientation: 'portrait' }
+                };
+
+                // Generate PDF sebagai Blob
+                const pdfWorker = html2pdf().set(opt).from(element);
+                const pdfBlob = await pdfWorker.outputPdf('blob');
+                const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+                // Cari nomor WA santri jika ada
+                let waNumber = '';
+                if (first.santriNis) {
+                    const santriObj = (state.santri || []).find(st => st.nis === first.santriNis);
+                    if (santriObj && santriObj.noWa) {
+                        waNumber = formatNomorWa(santriObj.noWa);
+                    }
+                }
+
+                const pesanPengantar = [
+                    `Assalamu'alaikum Wr. Wb.`,
+                    `Berikut kami kirimkan *Kuitansi Pembayaran Resmi (PDF)* dari *${s.schoolName}*:`,
+                    ``,
+                    `• No. Bukti : *${first.id}*`,
+                    first.santriNama ? `• Santri    : *${first.santriNama}* (${first.santriNis})` : null,
+                    `• Total     : *${formatRupiah(totalNominal)}*`,
+                    ``,
+                    `Jazakumullahu khairan katsiran.`,
+                    `_${namaPetugas}_`
+                ].filter(line => line !== null).join('\n');
+
+                // 1. Jika dibuka dari HP yang mendukung Share File langsung ke WhatsApp
+                if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                    await navigator.share({
+                        files: [pdfFile],
+                        title: fileName,
+                        text: pesanPengantar
+                    });
+                    showToast('Kuitansi PDF siap dikirim!');
+                    return;
+                }
+
+                // 2. Jika dibuka dari Laptop/PC: Unduh PDF otomatis & buka WhatsApp Web
+                const downloadUrl = URL.createObjectURL(pdfBlob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
+
+                showToast('PDF terunduh! Silakan lampirkan file PDF di chat WhatsApp yang terbuka.', 'info');
+
+                const encodedText = encodeURIComponent(pesanPengantar);
+                const waUrl = waNumber
+                    ? `https://wa.me/${waNumber}?text=${encodedText}`
+                    : `https://wa.me/?text=${encodedText}`;
+
+                setTimeout(() => {
+                    window.open(waUrl, '_blank');
+                }, 800);
+
+            } catch (err) {
+                console.error('Gagal membuat PDF kuitansi:', err);
+                showToast('Gagal membuat file PDF kuitansi.', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalBtnText;
+                }
+            }
+        }
+			receiptCart = [];
             isAddingMoreReceipt = false;
             const m = document.getElementById('receiptModal');
             m.classList.add('hidden');
