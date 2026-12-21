@@ -1104,10 +1104,11 @@
                             <input type="text" id="newUserUsername" required placeholder="Username" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                             <input type="password" id="newUserPassword" required placeholder="Password" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                             <div class="flex gap-1.5">
-                                <select id="newUserRole" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold">
-                                    <option value="KASIR">KASIR</option>
-                                    <option value="ADMIN">ADMIN</option>
-                                </select>
+                                <select id="userRole" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+							    <option value="ADMIN">ADMIN (Akses Penuh)</option>
+							    <option value="KASIR">KASIR (Input Transaksi)</option>
+							    <option value="PIMPINAN">PIMPINAN (Pantau Laporan / Read-Only)</option>
+							</select>
                                 <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">+</button>
                             </div>
                         </form>
@@ -1574,7 +1575,14 @@
             roleBadge.className = currentUser.role === 'ADMIN'
                 ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 uppercase'
                 : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 uppercase';
-
+			if (currentUser.role === 'PIMPINAN') {
+			    // Sembunyikan tombol input, edit, hapus, & tab Pengaturan
+			    document.querySelectorAll('.admin-only, .btn-edit, .btn-delete, .btn-tambah').forEach(el => {
+			        el.classList.add('hidden');
+			    });
+			    // Opsional: Arahkan langsung ke tab Dashboard / Laporan saat login
+			    if (typeof switchTab === 'function') switchTab('dashboard');
+			}
             applyRolePermissions();
             populateGlobalTahunSelect();
             const trxTanggal = document.getElementById('trxTanggal');
@@ -3624,6 +3632,38 @@ Pertanyaan Pengurus/Admin: ${userQuestion}`;
                 }
             }
         });
+					// Kunci otomatis mode Read-Only untuk akun PIMPINAN (tanpa perlu edit tombol HTML satu per satu)
+		document.addEventListener('click', function (e) {
+		    if (!currentUser || currentUser.role !== 'PIMPINAN') return;
+		
+		    const btn = e.target.closest('button, a');
+		    if (!btn) return;
+		
+		    const teks = (btn.innerText || btn.title || '').toLowerCase();
+		    const aksiTerlarang = /tambah|edit|ubah|hapus|delete|simpan|save|kirim ke gdrive|import|reset/;
+		
+		    if (aksiTerlarang.test(teks)) {
+		        e.preventDefault();
+		        e.stopPropagation();
+		        if (typeof showToast === 'function') {
+		            showToast('Akses terbatas: Akun Pimpinan hanya dapat memantau data (Read-Only).', 'error');
+		        } else {
+		            alert('Akses terbatas: Akun Pimpinan hanya dapat memantau data (Read-Only).');
+		        }
+		    }
+		}, true);
+		
+		// Cegah juga semua form di-submit oleh akun PIMPINAN (kecuali form login/ubah password sendiri)
+		document.addEventListener('submit', function (e) {
+		    if (!currentUser || currentUser.role !== 'PIMPINAN') return;
+		    if (e.target.id === 'loginForm' || e.target.id === 'passwordForm') return;
+		
+		    e.preventDefault();
+		    e.stopPropagation();
+		    if (typeof showToast === 'function') {
+		        showToast('Akses terbatas: Akun Pimpinan tidak dapat menyimpan perubahan.', 'error');
+		    }
+		}, true);
     </script>
 </body>
 </html>
