@@ -1459,7 +1459,8 @@
 
             const logoTargets = [
                 { img: 'loginLogoImg', fallback: 'loginLogoFallback' },
-                { img: 'headerLogoImg', fallback: 'headerLogoFallback' }
+                { img: 'headerLogoImg', fallback: 'headerLogoFallback' },
+                { img: 'waliLogoImg', fallback: 'waliLogoFallback' }
             ];
             logoTargets.forEach(pair => {
                 const imgEl = document.getElementById(pair.img);
@@ -1574,7 +1575,8 @@
             document.getElementById('loginPassword').value = '';
         }
 function enterWaliPortal() {
-            document.getElementById('loginScreen').classList.add('hidden');
+            applyBranding();
+			document.getElementById('loginScreen').classList.add('hidden');
             document.getElementById('appScreen').classList.add('hidden');
             document.getElementById('waliScreen').classList.remove('hidden');
 
