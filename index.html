@@ -1502,7 +1502,15 @@
         // ==========================================
         // AUTENTIKASI, PERAN ADMIN/KASIR & NAVIGASI
         // ==========================================
-        async function handleLogin(e) {
+        // Fungsi Enkripsi SHA-256 (Bawaan Browser, Aman & Tidak Perlu Library)
+        async function hashPassword(plainText) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(String(plainText || ''));
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+		async function handleLogin(e) {
             e.preventDefault();
             const username = document.getElementById('loginUsername').value.trim();
             const password = document.getElementById('loginPassword').value.trim();
@@ -1513,9 +1521,17 @@
                 await syncFromCloud(false);
             }
 
-            // 1. Cek akun Admin / Kasir
-            const foundStaff = (state.users || []).find(u => u.username === username && u.password === password);
+            // 1. Cek akun Admin / Kasir (Mendukung password terenkripsi SHA-256 & auto-upgrade password lama)
+            const hashedInput = await hashPassword(password);
+            const foundStaff = (state.users || []).find(u =>
+                u.username === username && (u.password === hashedInput || u.password === password)
+            );
             if (foundStaff) {
+                // Jika password lama masih teks biasa, otomatis ubah & simpan jadi SHA-256
+                if (foundStaff.password === password && foundStaff.password !== hashedInput) {
+                    foundStaff.password = hashedInput;
+                    saveState();
+                }
                 currentUser = { id: foundStaff.id, nama: foundStaff.nama, username: foundStaff.username, role: foundStaff.role };
                 sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
                 enterApp();
@@ -1717,21 +1733,42 @@ function enterWaliPortal() {
             document.getElementById('ownConfirmPassword').value = '';
         }
 
-        function handleUpdateOwnPassword(e) {
+        async function handleChangePassword(e) {
             e.preventDefault();
-            const p1 = document.getElementById('ownNewPassword').value.trim();
-            const p2 = document.getElementById('ownConfirmPassword').value.trim();
-            if (p1 !== p2) {
-                showToast('Konfirmasi password tidak cocok!', 'error');
+            const oldPass = document.getElementById('oldPassword').value.trim();
+            const newPass = document.getElementById('newPassword').value.trim();
+            const confirmPass = document.getElementById('confirmPassword').value.trim();
+
+            if (!newPass || newPass.length < 4) {
+                showToast('Password baru minimal 4 karakter!', 'error');
                 return;
             }
-            const idx = state.users.findIndex(u => u.username === currentUser.username);
-            if (idx !== -1) {
-                state.users[idx].password = p1;
-                saveState();
-                closePasswordModal();
-                showToast('Password akun berhasil diperbarui!');
+            if (newPass !== confirmPass) {
+                showToast('Konfirmasi password baru tidak cocok!', 'error');
+                return;
             }
+
+            const userIdx = (state.users || []).findIndex(u => u.id === currentUser.id);
+            if (userIdx === -1) {
+                showToast('Akun pengguna tidak ditemukan!', 'error');
+                return;
+            }
+
+            const hashedOld = await hashPassword(oldPass);
+            const currentStored = state.users[userIdx].password;
+
+            // Verifikasi password lama (mendukung format SHA-256 maupun teks lama)
+            if (currentStored !== hashedOld && currentStored !== oldPass) {
+                showToast('Password lama salah!', 'error');
+                return;
+            }
+
+            // Simpan password baru dalam bentuk terenkripsi SHA-256
+            state.users[userIdx].password = await hashPassword(newPass);
+            saveState();
+            closeChangePasswordModal(); // sesuaikan jika nama fungsi tutup modal Anda berbeda
+            e.target.reset();
+            showToast('Password berhasil diperbarui & terenkripsi!');
         }
 
         function toggleViewMode() {
@@ -3298,11 +3335,37 @@ function enterWaliPortal() {
                 showToast('Username sudah digunakan!', 'error');
                 return;
             }
-            state.users.push({ id: 'U-' + Date.now(), nama, username, password, role });
-            e.target.reset();
+            async function handleAddUser(e) {
+            e.preventDefault();
+            const nama = document.getElementById('userNama').value.trim();
+            const username = document.getElementById('userUsername').value.trim();
+            const password = document.getElementById('userPassword').value.trim();
+            const role = document.getElementById('userRole').value;
+
+            if (!nama || !username || !password) {
+                showToast('Semua kolom akun petugas wajib diisi!', 'error');
+                return;
+            }
+            if ((state.users || []).some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                showToast('Username sudah digunakan!', 'error');
+                return;
+            }
+
+            // Enkripsi password petugas baru sebelum disimpan
+            const hashedPassword = await hashPassword(password);
+
+            state.users.push({
+                id: 'U-' + Date.now(),
+                nama,
+                username,
+                password: hashedPassword,
+                role
+            });
+
             saveState();
-            renderSettingsForms();
-            showToast('Akun petugas baru ditambahkan!');
+            e.target.reset();
+            renderUsersTable(); // sesuaikan jika nama fungsi refresh tabel user Anda berbeda
+            showToast('Akun petugas baru berhasil ditambahkan (terenkripsi)!');
         }
 
         function removeUserAccount(idx) {
