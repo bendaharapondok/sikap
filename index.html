@@ -3631,7 +3631,7 @@ Pertanyaan Pengurus/Admin: ${userQuestion}`;
                     sessionStorage.removeItem(SESSION_KEY);
                 }
             }
-        });
+        }
 					// Kunci otomatis mode Read-Only untuk akun PIMPINAN (tanpa perlu edit tombol HTML satu per satu)
 		document.addEventListener('click', function (e) {
 		    if (!currentUser || currentUser.role !== 'PIMPINAN') return;
